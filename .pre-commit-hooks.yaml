@@ -1,0 +1,8 @@
+- id: tf-backend-hardening-lint
+  name: tf-backend-hardening-lint
+  description: Lint Terraform backend and state configuration (encryption, locking, shared keys, versioning).
+  entry: tf-backend-hardening-lint
+  language: python
+  files: \.tf$
+  pass_filenames: false
+  args: ["--path", ".", "--fail-on", "high"]

@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: python -m pip install --upgrade pip && pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Test
+        run: pytest -q
+
+      - name: Clean example must exit 0
+        run: tf-backend-hardening-lint --path examples/hardened
+
+      - name: Unencrypted example must exit 1 with two findings
+        run: |
+          set +e
+          out=$(tf-backend-hardening-lint --path examples/unencrypted --format json)
+          code=$?
+          set -e
+          echo "$out"
+          test "$code" = "1"
+          echo "$out" | python -c "import json,sys; d=json.load(sys.stdin); assert len(d['findings'])==2, d"
+
+      - name: Partial backend is clean with its backend-config
+        run: |
+          tf-backend-hardening-lint \
+            --path examples/partial \
+            --backend-config examples/partial/prod.s3.tfbackend
+
+      - name: SARIF renders
+        run: |
+          set +e
+          tf-backend-hardening-lint --path examples --format sarif > findings.sarif
+          set -e
+          python -c "import json; json.load(open('findings.sarif'))"
+
+      - name: Upload SARIF artifact
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: findings-sarif
+          path: findings.sarif

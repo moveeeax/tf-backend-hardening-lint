@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Terraform leftovers from manual runs (fixtures under examples/ and tests/ stay tracked)
+.terraform/
+*.tfstate
+*.tfstate.backup
+!examples/**
+!tests/fixtures/**
